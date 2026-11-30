@@ -262,6 +262,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       documentTitle: universalDoc?.title || get().documentTitle,
       documentSubtitle: universalDoc?.subtitle || get().documentSubtitle,
       availableEntities: universalDoc?.entities && universalDoc.entities.length > 0 ? universalDoc.entities : get().availableEntities,
+      validationResult: null,
+      answerText: null,
+      currentCommand: null,
+      error: null,
     }),
   setUniversalDocType: (universalDocType) => set({ universalDocType }),
   setCurrentPage: (currentPage) => set({ currentPage }),
@@ -331,8 +335,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       error: null,
       currentCommand: null,
       validationResult: null,
+      answerText: null,
       overlayEnabled: true,
       activeFindingTagIndex: null,
+      instructionRequestId: get().instructionRequestId + 1,
     });
 
     // Privacy-conscious: only auto-retain fictional sample documents in activity history
@@ -509,6 +515,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       activeFindingTagIndex: null,
       loadingStage: null,
       isFrameFrozen: false,
+      instructionRequestId: get().instructionRequestId + 1,
     }),
 
   resetResults: () =>

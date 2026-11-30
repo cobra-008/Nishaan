@@ -16,6 +16,7 @@ import { generateAnswer } from '../engine/answerGenerator';
 import { DEFAULT_A4_FRAME } from '../vision/documentTracker';
 import { getLocale } from '../locales';
 import { resolveBackendUrl } from '../config/env';
+import { reasonDocumentQueryWithGemini } from '../engine/geminiDocumentReasoner';
 
 export interface ParallelPipelineHook {
   isListening: boolean;
@@ -110,6 +111,7 @@ export function useParallelPipeline(): ParallelPipelineHook {
     ): Promise<ValidationResult | null> => {
       if (!textQuery.trim()) return null;
 
+      const currentQueryId = useAppStore.getState().incrementInstructionRequestId();
       setIsProcessing(true);
 
       try {
@@ -230,26 +232,51 @@ export function useParallelPipeline(): ParallelPipelineHook {
         const documentType = appState.detectedDocumentType || appState.universalDoc?.docType || 'general';
         const activeFindings = appState.validationResult?.findings || [];
 
-        const parsed = await parseCommandWithFallback(textQuery, tokensToMatch, availableEntities, documentType);
-        setCommand(parsed);
+        // 1. Primary: Grounded Gemini Document Reasoning (bypasses fragile rule-based parsers)
+        const geminiReasoned = await reasonDocumentQueryWithGemini(
+          textQuery,
+          appState.universalDoc,
+          activeAllRows,
+          lang
+        );
+
+        // Guard against stale async responses if user switched doc or typed new query
+        if (currentQueryId !== useAppStore.getState().instructionRequestId) {
+          console.log('[Pipeline] Query result superseded by newer request');
+          return null;
+        }
 
         let result: ValidationResult;
-        if (appState.universalDoc && appState.universalDoc.evidenceBlocks.length > 0) {
-          result = validateUniversal(parsed, appState.universalDoc, lang, activeFindings);
+        if (geminiReasoned) {
+          result = geminiReasoned.result;
+          setCommand(result.command);
+          setValidationResult(result);
+          setAnswerText(geminiReasoned.answerText);
+          if (geminiReasoned.detectedLang) {
+            setDetectedSpeechLang(geminiReasoned.detectedLang as any);
+          }
         } else {
-          result = validate(
-            parsed,
-            activeLabRows,
-            activeBillingRows,
-            activeAllRows,
-            lang,
-            documentType as any,
-            activeFindings
-          );
+          // 2. Deterministic fallback for offline / mock testing
+          const parsed = await parseCommandWithFallback(textQuery, tokensToMatch, availableEntities, documentType);
+          setCommand(parsed);
+
+          if (appState.universalDoc && appState.universalDoc.evidenceBlocks.length > 0) {
+            result = validateUniversal(parsed, appState.universalDoc, lang, activeFindings);
+          } else {
+            result = validate(
+              parsed,
+              activeLabRows,
+              activeBillingRows,
+              activeAllRows,
+              lang,
+              documentType as any,
+              activeFindings
+            );
+          }
+          setValidationResult(result);
+          const answer = generateAnswer(result, lang, textQuery);
+          setAnswerText(answer.displayText);
         }
-        setValidationResult(result);
-        const answer = generateAnswer(result, lang, textQuery);
-        setAnswerText(answer.displayText);
 
         if (result.askCount > 0 && result.drawCount === 0) {
           setPipelineState('ask');
@@ -258,6 +285,15 @@ export function useParallelPipeline(): ParallelPipelineHook {
         } else {
           setPipelineState('results');
         }
+
+        // 3. Spoken feedback via Sarvam TTS (unified across Voice, Run button, and Suggestion chips)
+        const currentStore = useAppStore.getState();
+        if (currentStore.ttsEnabled && currentStore.answerText) {
+          const ttsLang = currentStore.detectedSpeechLang || currentStore.preferredTtsLang || currentStore.lang || 'en-IN';
+          const backend = resolveBackendUrl(currentStore.backendUrl);
+          SarvamTtsProvider.speak(currentStore.answerText, ttsLang as any, backend);
+        }
+
         return result;
       } catch (err) {
         console.warn('Error running direct query:', err);
@@ -668,18 +704,8 @@ export function useParallelPipeline(): ParallelPipelineHook {
 
         onTranscript?.(transcript);
 
-        // Execute instruction
-        const valResult = await runDirectQuery(transcript, cameraRef);
-
-        // Spoken feedback via Sarvam TTS — use detected speech language & document-grounded answers (Bug 4 fix)
-        if (store.ttsEnabled && valResult) {
-          const detectedLang = useAppStore.getState().detectedSpeechLang;
-          const ttsLang = detectedLang || store.preferredTtsLang || store.lang || 'en-IN';
-          const answer = generateAnswer(valResult, ttsLang, transcript);
-          if (answer.spokenText) {
-            SarvamTtsProvider.speak(answer.spokenText, ttsLang, backendUrl);
-          }
-        }
+        // Execute instruction (which automatically generates findings and speaks grounded answer via Sarvam TTS)
+        await runDirectQuery(transcript, cameraRef);
 
         return transcript;
       } catch (err: any) {

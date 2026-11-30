@@ -41,7 +41,7 @@ const SARVAM_API_KEY =
   rootEnv.SARVAM_API_KEY ||
   '';
 
-const PORT = parseInt(process.env.PORT || serverEnv.PORT || rootEnv.PORT || '5001', 10);
+const PORT = parseInt(process.env.PORT || serverEnv.PORT || rootEnv.PORT || '3000', 10);
 const SARVAM_BASE_URL = 'https://api.sarvam.ai';
 
 // ── Model & Speaker Mappings ──────────────────────────────────────
@@ -390,6 +390,69 @@ async function handleTTS(req, res, rawBody) {
   }
 }
 
+// ── Static Web App Serving (SPA) ──────────────────────────────────
+const DIST_DIR = path.resolve(__dirname, '..', 'dist');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.wav': 'audio/wav',
+  '.map': 'application/json',
+};
+
+function tryServeStatic(req, res) {
+  if (!fs.existsSync(DIST_DIR)) return false;
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  let safePath = path.normalize(decodeURIComponent(url.pathname));
+
+  // Security: prevent directory traversal
+  if (safePath.includes('..')) return false;
+
+  let filePath = path.join(DIST_DIR, safePath);
+
+  // If requesting root or directory, check for index.html
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(filePath, 'index.html');
+  }
+
+  // If specific file does not exist, check if it's an asset or SPA route
+  if (!fs.existsSync(filePath)) {
+    // If it looks like a file request with an extension, let it 404
+    if (path.extname(safePath)) {
+      return false;
+    }
+    // Otherwise fallback to index.html for SPA client-side routing
+    filePath = path.join(DIST_DIR, 'index.html');
+  }
+
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+    const ext = path.extname(filePath).toLowerCase();
+    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=31536000',
+    });
+    if (req.method === 'HEAD') {
+      res.end();
+    } else {
+      fs.createReadStream(filePath).pipe(res);
+    }
+    return true;
+  }
+  return false;
+}
+
 // ── HTTP Request Router ───────────────────────────────────────────
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
@@ -399,8 +462,8 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname;
 
-  // Root or health
-  if ((pathname === '/' || pathname === '/health' || pathname === '/api/health') && req.method === 'GET') {
+  // Dedicated Health endpoints
+  if ((pathname === '/health' || pathname === '/api/health') && req.method === 'GET') {
     return handleHealth(req, res);
   }
 
@@ -419,6 +482,16 @@ const server = http.createServer(async (req, res) => {
   if ((pathname === '/api/sarvam/tts' || pathname === '/tts') && req.method === 'POST') {
     const rawBody = await readBody(req);
     return handleTTS(req, res, rawBody);
+  }
+
+  // Serve static web app (SPA) from dist/ if available
+  if (tryServeStatic(req, res)) {
+    return;
+  }
+
+  // If dist/ is not built and root is requested, fall back to health check
+  if (pathname === '/' && req.method === 'GET') {
+    return handleHealth(req, res);
   }
 
   // 404 Not Found
