@@ -47,6 +47,7 @@ import {
   ShareNetwork,
   ArrowCounterClockwise,
   CaretUp,
+  FolderOpen,
 } from 'phosphor-react-native';
 import { HAS_GEMINI_KEY, HAS_VISION_KEY } from '../config/env';
 
@@ -416,8 +417,18 @@ export const CameraFirstScreen: React.FC = () => {
             <Text style={styles.logoText}>nishan.</Text>
           </View>
 
-          {/* Header actions: Lang pill + Upload only (Samples/Settings in FloatingNav) */}
+          {/* Header actions: Samples + Lang pill + File + Upload */}
           <View style={styles.headerActions}>
+            <TouchableOpacity
+              style={styles.headerSamplesButton}
+              onPress={() => setShowSamplePicker(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Browse Sample Documents"
+            >
+              <FolderOpen size={18} color={Colors.primaryInk} weight="bold" />
+              <Text style={styles.headerSamplesText}>Samples</Text>
+            </TouchableOpacity>
+
             <TouchableOpacity
               style={styles.langPillButton}
               onPress={cycleLang}
@@ -454,11 +465,17 @@ export const CameraFirstScreen: React.FC = () => {
           </View>
         )}
         {!HAS_GEMINI_KEY && !HAS_VISION_KEY && !isSampleActive && (
-          <View style={styles.apiKeyBanner}>
+          <TouchableOpacity
+            style={styles.apiKeyBanner}
+            onPress={() => setShowSamplePicker(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Add API key in .env or tap to test with Samples"
+            activeOpacity={0.8}
+          >
             <Text style={styles.apiKeyBannerText}>
-              Add EXPO_PUBLIC_GEMINI_API_KEY in .env for live OCR, or use Samples
+              Add EXPO_PUBLIC_GEMINI_API_KEY in .env for live OCR · <Text style={{ textDecorationLine: 'underline', fontWeight: '700' }}>Tap to test with Samples →</Text>
             </Text>
-          </View>
+          </TouchableOpacity>
         )}
       </View>
 
@@ -497,14 +514,24 @@ export const CameraFirstScreen: React.FC = () => {
           <View style={styles.permissionFallback}>
             <Camera size={48} color={Colors.primaryInk} weight="light" />
             <Text style={styles.permissionText}>Point at paper documents to highlight values.</Text>
-            <TouchableOpacity
-              style={styles.permissionButton}
-              onPress={requestPermission}
-              accessibilityRole="button"
-              accessibilityLabel="Grant Camera Permission"
-            >
-              <Text style={styles.permissionButtonText}>Allow Camera</Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
+              <TouchableOpacity
+                style={styles.permissionButton}
+                onPress={requestPermission}
+                accessibilityRole="button"
+                accessibilityLabel="Grant Camera Permission"
+              >
+                <Text style={styles.permissionButtonText}>Allow Camera</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.permissionButton, { backgroundColor: Colors.amberTint, borderWidth: 1, borderColor: Colors.amber }]}
+                onPress={() => setShowSamplePicker(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Open Sample Documents"
+              >
+                <Text style={[styles.permissionButtonText, { color: Colors.primaryInk }]}>Try Samples</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         )}
 
@@ -770,6 +797,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
     flexShrink: 0,
+  },
+  headerSamplesButton: {
+    height: 40,
+    paddingHorizontal: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: BorderRadius.round,
+    borderWidth: 1,
+    borderColor: Colors.amber,
+    backgroundColor: Colors.amberTint,
+  },
+  headerSamplesText: {
+    fontSize: Typography.sizeSM,
+    fontWeight: Typography.weightBold,
+    color: Colors.primaryInk,
   },
   langPillButton: {
     minWidth: 52,

@@ -7,6 +7,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "build": "expo export -p web",
+    "build:web": "expo export -p web",
     "test": "jest --watchAll=false",
     "test:watch": "jest --watchAll",
     "test:sarvam": "node server/test_connection.js",
