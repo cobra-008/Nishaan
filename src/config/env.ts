@@ -1,4 +1,5 @@
 // Environment and API Configuration for Nishan
+import { Platform } from 'react-native';
 
 export const VISION_API_KEY = process.env.EXPO_PUBLIC_VISION_API_KEY ?? '';
 export const WISPR_API_KEY = process.env.EXPO_PUBLIC_WISPR_API_KEY ?? '';
@@ -25,16 +26,32 @@ export const GEMINI_OCR_ENDPOINT = GEMINI_BASE_ENDPOINT;
 export const DEFAULT_BACKEND_URL = 'http://192.168.29.180:5001';
 
 export function resolveBackendUrl(customUrl?: string | null): string {
-  const configured = (process.env.EXPO_PUBLIC_BACKEND_URL || DEFAULT_BACKEND_URL).replace(/\/+$/, '');
-  if (!customUrl || !customUrl.trim()) {
-    return configured;
+  const isWeb = Platform.OS === 'web' || (typeof window !== 'undefined' && Boolean(window.location?.origin));
+
+  if (customUrl && customUrl.trim()) {
+    const trimmed = customUrl.trim().replace(/\/+$/, '');
+    // Sanitize obsolete IPs and localhost on Android mobile devices where localhost is unreachable
+    if (!isWeb && (trimmed.includes('10.97.130.208') || trimmed.includes('localhost') || trimmed.includes('127.0.0.1'))) {
+      // Fall through to configured / web origin
+    } else {
+      return trimmed;
+    }
   }
-  const trimmed = customUrl.trim().replace(/\/+$/, '');
-  // Sanitize obsolete IPs and localhost on Android mobile devices
-  if (trimmed.includes('10.97.130.208') || trimmed.includes('localhost') || trimmed.includes('127.0.0.1')) {
-    return configured;
+
+  // If EXPO_PUBLIC_BACKEND_URL is explicitly set
+  if (process.env.EXPO_PUBLIC_BACKEND_URL && process.env.EXPO_PUBLIC_BACKEND_URL.trim()) {
+    const envUrl = process.env.EXPO_PUBLIC_BACKEND_URL.trim().replace(/\/+$/, '');
+    if (isWeb || (!envUrl.includes('localhost') && !envUrl.includes('127.0.0.1'))) {
+      return envUrl;
+    }
   }
-  return trimmed;
+
+  // On web, always default to the current host origin (e.g. http://localhost:3000)
+  if (isWeb && typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
+
+  return DEFAULT_BACKEND_URL;
 }
 
 export const BACKEND_URL = resolveBackendUrl(process.env.EXPO_PUBLIC_BACKEND_URL);

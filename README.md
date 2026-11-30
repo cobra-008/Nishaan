@@ -1,15 +1,112 @@
-# Nishan
+# Nishan (निशान / அடையாளம்)
 
-**Voice-Directed Evidence-Linked Document Highlighter**  
-*Portrait-first mobile application for Indian families, patients, and caregivers.*
+**Voice-Directed, Evidence-Linked Document Intelligence & AR Highlighting System**  
+*Built for Indian families, patients, caregivers, and professionals.*
+
+[![Tests](https://img.shields.io/badge/tests-305%20passed%20(15%20suites)-success)](https://github.com/cobra-008/Nishaan)
+[![Expo](https://img.shields.io/badge/Expo-SDK%2058-blue)](https://expo.dev)
+[![React Native](https://img.shields.io/badge/React%20Native-0.88-cyan)](https://reactnative.dev)
+[![Docker](https://img.shields.io/badge/Docker-Single%20Command-blue?logo=docker)](https://www.docker.com)
+[![Sarvam AI](https://img.shields.io/badge/Sarvam%20AI-STT%20%26%20TTS-orange)](https://www.sarvam.ai)
+[![Gemini](https://img.shields.io/badge/Google%20Gemini-Multimodal%20OCR-brightgreen)](https://ai.google.dev)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 ---
 
-## What is Nishan?
+## 🌟 What is Nishan?
 
-Nishan lets users photograph a blood report or hospital bill, speak a command in English, Hindi (Hinglish), or Tamil (Tanglish), and instantly see the relevant rows highlighted with amber borders, numbered tags, and evidence cards - without storing any data.
+**Nishan** allows anyone to photograph or upload a real-world document (blood test report, hospital bill, mark sheet, academic record, or official notice), speak or type a natural-language question in **English**, **Hindi (Hinglish)**, or **Tamil (Tanglish)**, and instantly see the exact answers highlighted with **bounding boxes**, **numbered tags**, and **audible summaries** — with zero persistent storage.
 
-**It is not a chatbot. It is not a document manager.**
+> **Key Difference:** Nishan is **not a generic chatbot** and **not a document storage app**. It is an **instant perceptual AR lens** that links answers strictly to printed visual evidence.
+
+---
+
+## ⚡ Quick Start: 1-Command Docker Setup (Evaluator Guide)
+
+You can run Nishan immediately on any machine with Docker installed. **No secret API keys or `.env` file required!**
+
+### Step 1: Clone the Repository
+```bash
+git clone https://github.com/cobra-008/Nishaan.git
+cd Nishaan
+```
+
+### Step 2: Start with Docker Compose
+```bash
+docker compose up --build
+```
+
+### Step 3: Open in Your Browser
+Navigate to:
+```
+http://localhost:3000
+```
+- The web app will launch directly into the **Nishan Camera & Document Viewport**.
+- **Zero Configuration Needed:** Evaluators can click the **Samples** button in the header or the **Try Samples** button in the viewport to test full interactive document intelligence (Blood Report, Hospital Bill, Official Notice) with complete bounding boxes, dynamic suggestions, and summary cards.
+- **Dedicated Health Check:** Available at `http://localhost:3000/health`.
+
+To stop the container:
+```bash
+docker compose down
+```
+
+---
+
+## 🚀 Local Development Setup (Expo & Node.js)
+
+### Prerequisites
+- **Node.js**: v18.0.0 or higher (v20+ recommended)
+- **npm**: v9.0.0 or higher
+- **Git**
+- *(Optional for mobile)*: [Expo Go](https://expo.dev/go) app on your Android or iOS device.
+
+### Step 1: Clone & Install Dependencies
+```bash
+git clone https://github.com/cobra-008/Nishaan.git
+cd Nishaan
+npm install
+```
+
+### Step 2: Run the Web App
+```bash
+npm run web
+```
+Your default browser will open `http://localhost:8081` with the full Nishan application.
+
+### Step 3: Run on Mobile (Android / iOS via Expo Go)
+```bash
+npm start
+```
+- Open **Expo Go** on your physical phone or simulator.
+- Scan the QR code displayed in the terminal.
+
+### Step 4: Run the Backend Proxy Server
+Nishan includes a lightweight, secure Node.js proxy service that keeps Sarvam AI keys on the server and serves the web frontend:
+```bash
+npm run server
+```
+- Runs on: `http://localhost:3000` (configurable via `PORT` environment variable).
+- Verifies health at: `http://localhost:3000/health`.
+
+---
+
+## 🧪 Testing & Verification
+
+Nishan includes a comprehensive automated test suite covering semantic parsing, mathematical reasoning, table extraction, homography tracking, and state isolation:
+
+```bash
+# Run all unit tests (305 tests across 15 suites)
+npm test
+
+# Run tests in watch mode
+npm run test:watch
+
+# TypeScript type check
+npm run type-check
+
+# Test Sarvam backend connectivity
+npm run test:sarvam
+```
 
 ---
 
@@ -31,60 +128,68 @@ Nishan lets users photograph a blood report or hospital bill, speak a command in
 
 ---
 
-## Project Structure
+## 📁 Repository Structure
 
 ```
 Nishaan/
-├── app/                          # Expo Router screens
-│   ├── _layout.tsx               # Root stack navigator
-│   ├── index.tsx                 # Home / Empty state
-│   ├── viewer.tsx                # Document + voice workflow
-│   ├── scanner.tsx               # Camera scanner
-│   ├── privacy.tsx               # Data & Privacy info
-│   └── permission.tsx            # Permission denied recovery
+├── Dockerfile                    # Multi-stage production container build
+├── docker-compose.yml            # 1-command startup configuration (Port 3000)
+├── .dockerignore                 # Excludes local cache and secrets
+├── .env.example                  # Environment variable reference
+├── package.json                  # Dependencies & npm scripts
+│
+├── server/
+│   ├── index.js                  # Native Node.js backend proxy & SPA static server
+│   └── test_connection.js        # Sarvam API connectivity tester
 │
 ├── src/
-│   ├── theme/
-│   │   └── tokens.ts             # Midnight Indigo & Amber palette + typography
-│   │
-│   ├── locales/
-│   │   ├── en-IN.ts              # Indian English
-│   │   ├── hi-IN.ts              # Hindi / Hinglish
-│   │   ├── ta-IN.ts              # Tamil / Tanglish
-│   │   └── index.ts              # Locale switcher
+│   ├── config/
+│   │   └── env.ts                # Cross-platform environment & backend resolution
 │   │
 │   ├── engine/
-│   │   ├── parser.ts             # Command parser + revision resolver + fuzzy matcher
-│   │   └── validator.ts          # Deterministic Draw/Ask/Refuse engine
+│   │   ├── geminiDocumentReasoner.ts # Gemini structured JSON reasoning
+│   │   ├── parser.ts                 # Natural language instruction parser
+│   │   ├── validator.ts              # Deterministic Draw/Ask/Refuse engine
+│   │   ├── suggestions.ts            # Dynamic document-specific suggestion generator
+│   │   └── answerGenerator.ts        # Multilingual conversational answer synthesizer
 │   │
-│   ├── components/
-│   │   ├── DocumentSpotlightViewer.tsx   # SVG mask, amber boxes, numbered tags
-│   │   ├── ConfirmationBar.tsx           # Edit/Run confirmation UI
-│   │   ├── VoiceBar.tsx                  # Mic button + text input
-│   │   ├── InspectionCard.tsx            # Tap-to-inspect evidence card
-│   │   ├── SummarySheet.tsx              # Findings + TTS + Share
-│   │   └── CameraScanner.tsx             # A4 alignment viewfinder
+│   ├── vision/
+│   │   ├── homography.ts             # 4-point perspective transform & tracking
+│   │   └── documentTracker.ts        # Real-time document stabilization
+│   │
+│   ├── providers/
+│   │   ├── OcrProvider.ts            # Multimodal Gemini & Vision OCR provider
+│   │   ├── SarvamVoiceProvider.ts    # Indian English / Hindi / Tamil STT
+│   │   ├── SarvamTtsProvider.ts      # Indian English / Hindi / Tamil TTS
+│   │   └── DocumentPickerProvider.ts # File & photo import handler
 │   │
 │   ├── screens/
-│   │   ├── HomeScreen.tsx               # Empty state
-│   │   ├── ViewerScreen.tsx             # Core 5-step workflow
-│   │   └── PrivacySettingsScreen.tsx    # Privacy information
+│   │   ├── CameraFirstScreen.tsx     # Primary AR document viewport
+│   │   ├── HomeScreen.tsx            # Classic empty / fallback state
+│   │   ├── ViewerScreen.tsx          # Multi-step document inspection
+│   │   └── PrivacySettingsScreen.tsx # Privacy & telemetry policy
+│   │
+│   ├── components/
+│   │   ├── VoiceInstructionComposer.tsx # Input bar + waveform + suggestions
+│   │   ├── LiveAROverlay.tsx         # SVG bounding boxes & highlight renderer
+│   │   ├── InspectionCard.tsx        # Tap-to-inspect evidence details
+│   │   ├── SummarySheet.tsx          # Modal sheet of all extracted findings
+│   │   └── SamplePickerModal.tsx     # Offline sample document picker
+│   │
+│   ├── locales/
+│   │   ├── en-IN.ts                  # Indian English strings & grammar
+│   │   ├── hi-IN.ts                  # Hindi / Hinglish strings & grammar
+│   │   └── ta-IN.ts                  # Tamil / Tanglish strings & grammar
 │   │
 │   ├── store/
-│   │   └── appStore.ts                  # Zustand global state
+│   │   └── appStore.ts               # Zustand global state (strictly isolated)
 │   │
-│   ├── data/
-│   │   └── sampleDocuments.ts           # Kaveri blood report + Sri Balaji bill
-│   │
-│   └── __tests__/
-│       ├── parser.test.ts               # Parser unit tests
-│       └── validator.test.ts            # Validator unit tests
-│
-├── package.json
-├── app.json
-├── tsconfig.json
-├── babel.config.js
-└── README.md
+│   └── __tests__/                    # 15 Test suites (305 automated tests)
+│       ├── documentIntelligence.test.ts
+│       ├── marksheet.test.ts
+│       ├── billing.test.ts
+│       ├── sequential_lifecycle.test.ts
+│       └── sarvam_voice_integration.test.ts
 ```
 
 ---
@@ -273,12 +378,7 @@ npm run test:sarvam
 
 ---
 
-## Adding a New Language (e.g. Telugu)
+## 👥 Authors & Acknowledgments
 
-1. Create `src/locales/te-IN.ts` following the shape of `en-IN.ts`
-2. Add medical term variants and revision triggers for Telugu
-3. Register in `src/locales/index.ts`
-4. Add `'te-IN'` to `AppLang` type in `appStore.ts`
-5. Add language chip in `HomeScreen.tsx`
-
-No changes required to `parser.ts`, `validator.ts`, or any component.
+- **Team Nishan**
+- Powered by **Google Gemini** & **Sarvam AI**

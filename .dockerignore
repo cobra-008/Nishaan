@@ -1,0 +1,11 @@
+node_modules
+.git
+.expo
+.env
+.env.local
+.env.development
+.env.production
+*.log
+npm-debug.log*
+.DS_Store
+coverage
