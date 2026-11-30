@@ -17,16 +17,17 @@ Nishan lets users photograph a blood report or hospital bill, speak a command in
 
 | Layer | Technology |
 |---|---|
-| Framework | React Native + Expo (SDK 51) |
+| Framework | React Native + Expo (SDK 58) |
 | Language | TypeScript (strict) |
-| Routing | Expo Router v3 |
+| Routing | Expo Router (~58.0) |
 | State | Zustand |
 | Fuzzy Match | Fuse.js |
 | SVG Overlay | react-native-svg |
-| TTS | expo-speech |
+| Voice & Audio | Sarvam AI Proxy (STT/TTS), expo-audio, expo-speech |
 | Camera | expo-camera |
 | Gallery | expo-image-picker |
 | Animation | react-native-reanimated |
+| Backend Proxy | Native Node.js HTTP server (`server/index.js`) |
 
 ---
 
@@ -150,24 +151,114 @@ Nishaan/
 
 ## Running the Project
 
+### Prerequisites
+
+- **Node.js** (v18 or newer) and **npm**
+- **Expo Go** app installed on your phone ([Android Play Store](https://play.google.com/store/apps/details?id=host.exp.exponent) / [iOS App Store](https://apps.apple.com/app/expo-go/id982107779))
+- Your **laptop and phone connected to the same Wi-Fi network**
+
+### 1. Install Dependencies
+
 ```bash
-# Install dependencies
 npm install
+```
 
-# Start Expo dev server
+### 2. Configure Environment Variables
+
+1. **Backend Proxy (`server/.env`)** — Required for Sarvam AI voice (STT/TTS):
+   ```bash
+   cp server/.env.example server/.env
+   ```
+   Edit `server/.env` and set your Sarvam API key and port:
+   ```env
+   SARVAM_API_KEY=your_sarvam_api_key_here
+   PORT=5001
+   ```
+   *(If `PORT` is omitted, `server/index.js` defaults to `3000`.)*
+
+2. **Mobile App (root `.env`)** — Optional for offline **Samples** mode, required for live camera OCR and connecting your phone to the local backend:
+   Create a `.env` file in the project root:
+   ```env
+   # Replace with your laptop's local Wi-Fi IPv4 address (do NOT use localhost for a physical phone)
+   EXPO_PUBLIC_BACKEND_URL=http://<YOUR_LAPTOP_LAN_IP>:5001
+
+   # Required for live camera/gallery OCR (optional if only testing built-in Samples)
+   EXPO_PUBLIC_GEMINI_API_KEY=your_gemini_api_key_here
+   EXPO_PUBLIC_GEMINI_MODEL=gemini-3.5-flash-lite
+
+   # Optional fallback providers
+   # EXPO_PUBLIC_WISPR_API_KEY=your_wispr_key_here
+   # EXPO_PUBLIC_VISION_API_KEY=your_google_vision_key_here
+   ```
+
+   **How to find `<YOUR_LAPTOP_LAN_IP>`:**
+   - **Windows (PowerShell / CMD):** Run `ipconfig` and look for the `IPv4 Address` under your active Wi-Fi adapter (e.g., `192.168.1.42`).
+   - **macOS:** Run `ipconfig getifaddr en0` in Terminal.
+   - **Linux:** Run `hostname -I`.
+
+---
+
+### 3. Run on Your Laptop
+
+Open **two terminals** in the project root:
+
+**Terminal 1 — Start the Sarvam AI Backend Proxy:**
+```bash
+npm run server
+```
+You should see `Nishan Sarvam AI Backend Proxy Running` on `http://localhost:5001`.
+
+**Terminal 2 — Start the Expo Dev Server:**
+```bash
 npm start
+```
+From the Expo CLI menu in Terminal 2, choose where to open the app on your laptop:
+- Press **`w`** (or run `npm run web`) to open in your **web browser**
+- Press **`a`** (or run `npm run android`) to open in an **Android Emulator** (requires Android Studio)
+- Press **`i`** (or run `npm run ios`) to open in an **iOS Simulator** (macOS with Xcode only)
 
-# Run on Android
-npm run android
+---
 
-# Run on iOS
-npm run ios
+### 4. Run on Your Phone (Using Expo Go)
 
+1. Make sure your **phone and laptop are on the same Wi-Fi network**.
+2. Ensure `EXPO_PUBLIC_BACKEND_URL` in the root `.env` is set to `http://<YOUR_LAPTOP_LAN_IP>:5001` (not `localhost` or `127.0.0.1`).
+3. Start the backend proxy in **Terminal 1**:
+   ```bash
+   npm run server
+   ```
+4. Start Expo in **Terminal 2** (use `-c` to clear cache whenever `.env` changes):
+   ```bash
+   npx expo start -c
+   ```
+5. Open the app in **Expo Go** using the QR code shown in Terminal 2:
+   - **Android:** Open the **Expo Go** app -> tap **Scan QR code** -> scan the QR code in your terminal.
+   - **iOS (iPhone):** Open the built-in **Camera** app -> point it at the QR code in your terminal -> tap the **"Open in Expo Go"** banner.
+6. *(Optional)* Verify the phone-to-laptop backend connection inside the app via **Settings -> Backend Server URL -> Test Connection**.
+
+#### Troubleshooting Expo Go & Local Network
+- **QR code / Metro bundler won't load on phone:** Public/office/college Wi-Fi networks often block device-to-device connections. Run Expo in tunnel mode instead:
+  ```bash
+  npx expo start --tunnel -c
+  ```
+- **Phone cannot reach the backend (`:5001`):**
+  - Confirm both devices are on the same Wi-Fi (not mobile data or a guest network with AP isolation).
+  - Allow Node.js / port `5001` through your laptop's firewall (e.g., Windows Defender Firewall).
+  - Re-check your laptop's IPv4 address (`ipconfig`) in case it changed, update `.env`, and restart Expo with `npx expo start -c`.
+
+---
+
+### 5. Tests & Type-Checking
+
+```bash
 # Run unit tests
 npm test
 
-# Type-check
+# Type-check TypeScript
 npm run type-check
+
+# Test Sarvam AI backend connectivity
+npm run test:sarvam
 ```
 
 ---
