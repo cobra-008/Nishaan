@@ -8,6 +8,7 @@ import { SampleDocument } from '../data/sampleDocuments';
 import { QuadCorners, Matrix3x3, FrameStability } from '../vision/types';
 import { UniversalDocument, UniversalDocType, DocumentEvidenceBlock } from '../types/document';
 import { sampleToUniversalDocument } from '../engine/universalAdapter';
+import { resolveBackendUrl } from '../config/env';
 
 export type AppLang = 'en-IN' | 'hi-IN' | 'ta-IN';
 
@@ -535,8 +536,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   setTextSizeMultiplier: (v) => set({ textSizeMultiplier: v }),
   voiceProvider: 'sarvam',
   setVoiceProvider: (voiceProvider) => set({ voiceProvider }),
-  backendUrl: process.env.EXPO_PUBLIC_BACKEND_URL || 'http://10.97.130.208:5001',
-  setBackendUrl: (backendUrl) => set({ backendUrl }),
+  backendUrl: resolveBackendUrl(process.env.EXPO_PUBLIC_BACKEND_URL),
+  setBackendUrl: (backendUrl) => set({ backendUrl: resolveBackendUrl(backendUrl) }),
   ttsEnabled: true,
   setTtsEnabled: (ttsEnabled) => set({ ttsEnabled }),
   detectedSpeechLang: null,

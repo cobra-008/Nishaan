@@ -5,6 +5,7 @@
 import * as Speech from 'expo-speech';
 import * as FileSystem from 'expo-file-system/legacy';
 import { AppLang } from '../store/appStore';
+import { resolveBackendUrl, DEFAULT_BACKEND_URL } from '../config/env';
 
 // Lazily load expo-audio to prevent native module access before React Native runtime is ready
 let _createAudioPlayer: any = null;
@@ -71,7 +72,7 @@ export class SarvamTtsProvider {
   public static async speak(
     text: string,
     lang: AppLang = 'en-IN',
-    backendUrl: string = 'http://10.97.130.208:5001'
+    backendUrl: string = DEFAULT_BACKEND_URL
   ): Promise<boolean> {
     if (!text || !text.trim()) return false;
 
@@ -80,17 +81,23 @@ export class SarvamTtsProvider {
 
     const normalizedText = text.trim();
     const speechLocale = lang === 'ta-IN' ? 'ta' : lang === 'hi-IN' ? 'hi' : 'en';
+    const targetUrl = `${resolveBackendUrl(backendUrl)}/api/sarvam/tts`;
 
+    const requestController = new AbortController();
+    this.abortController = requestController;
+    const timeoutId = setTimeout(() => {
+      if (!requestController.signal.aborted) {
+        requestController.abort();
+      }
+    }, 25000); // 25s timeout
+
+    const startTime = Date.now();
     try {
-      console.log(`[SarvamTTS] Requesting Sarvam TTS for "${normalizedText.slice(0, 50)}..." in ${lang}...`);
-
-      this.abortController = new AbortController();
-      const timeoutId = setTimeout(() => this.abortController?.abort(), 10000); // 10s timeout
+      console.log(`[SarvamTTS] Requesting Sarvam TTS for "${normalizedText.slice(0, 50)}..." in ${lang} at ${targetUrl}...`);
 
       let response: any;
       try {
-        const normalizedBackend = backendUrl.replace(/\/+$/, '');
-        response = await fetch(`${normalizedBackend}/api/sarvam/tts`, {
+        response = await fetch(targetUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -100,12 +107,17 @@ export class SarvamTtsProvider {
             language_code: lang,
             model: 'bulbul:v3',
           }),
-          signal: this.abortController.signal,
+          signal: requestController.signal,
         });
       } finally {
         clearTimeout(timeoutId);
-        this.abortController = null;
+        if (this.abortController === requestController) {
+          this.abortController = null;
+        }
       }
+
+      const elapsedMs = Date.now() - startTime;
+      console.log(`[SarvamTTS] Backend proxy responded in ${elapsedMs}ms with HTTP ${response.status}`);
 
       if (!response.ok) {
         console.warn(`[SarvamTTS] Backend proxy returned HTTP ${response.status}. Using device TTS fallback.`);

@@ -198,6 +198,41 @@ async function handleTestConnectivity(req, res) {
   }
 }
 
+function parseMultipartBuffer(buffer, boundary) {
+  const parts = [];
+  const delimiter = Buffer.from(`--${boundary}`);
+  let start = buffer.indexOf(delimiter);
+
+  while (start !== -1) {
+    start += delimiter.length;
+    if (buffer[start] === 0x2d && buffer[start + 1] === 0x2d) break; // '--' end
+    if (buffer[start] === 0x0d && buffer[start + 1] === 0x0a) start += 2; // skip CRLF
+
+    const nextDelimiter = buffer.indexOf(delimiter, start);
+    if (nextDelimiter === -1) break;
+
+    const partBuffer = buffer.subarray(start, nextDelimiter - 2);
+    const headerEnd = partBuffer.indexOf(Buffer.from('\r\n\r\n'));
+    if (headerEnd !== -1) {
+      const headerStr = partBuffer.subarray(0, headerEnd).toString('utf8');
+      const data = partBuffer.subarray(headerEnd + 4);
+
+      const nameMatch = headerStr.match(/name="([^"]+)"/);
+      const filenameMatch = headerStr.match(/filename="([^"]+)"/);
+      const contentTypeMatch = headerStr.match(/Content-Type:\s*([^\r\n]+)/i);
+
+      parts.push({
+        name: nameMatch ? nameMatch[1] : '',
+        filename: filenameMatch ? filenameMatch[1] : undefined,
+        contentType: contentTypeMatch ? contentTypeMatch[1].trim() : undefined,
+        data,
+      });
+    }
+    start = nextDelimiter;
+  }
+  return parts;
+}
+
 // Speech-to-Text Proxy
 async function handleSTT(req, res, rawBody) {
   if (!isKeyConfigured()) {
@@ -222,6 +257,20 @@ async function handleSTT(req, res, rawBody) {
       audioBuffer = Buffer.from(b64.replace(/^data:audio\/[a-z0-9]+;base64,/, ''), 'base64');
       if (parsed.language_code) languageCode = parsed.language_code;
       if (parsed.model) model = parsed.model;
+    } else if (contentType.includes('multipart/form-data')) {
+      const boundaryMatch = contentType.match(/boundary=(?:"([^"]+)"|([^;]+))/i);
+      const boundary = boundaryMatch ? (boundaryMatch[1] || boundaryMatch[2]) : null;
+      if (boundary) {
+        const parts = parseMultipartBuffer(rawBody, boundary);
+        const filePart = parts.find(p => p.name === 'file' || p.filename);
+        if (filePart) {
+          audioBuffer = filePart.data;
+        }
+        const langPart = parts.find(p => p.name === 'language_code');
+        if (langPart) languageCode = langPart.data.toString('utf8').trim();
+        const modelPart = parts.find(p => p.name === 'model');
+        if (modelPart) model = modelPart.data.toString('utf8').trim();
+      }
     } else {
       // Direct binary audio upload
       audioBuffer = rawBody;

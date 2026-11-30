@@ -247,7 +247,7 @@ export default function SettingsScreen() {
         `Current: ${backendUrl}\n\nTo update LAN IP, pass EXPO_PUBLIC_BACKEND_URL in .env or choose an action:`,
         [
           { text: 'Test Connection', onPress: handleTestBackend },
-          { text: 'Reset Default', onPress: () => setBackendUrl('http://10.97.130.208:5001') },
+          { text: 'Reset Default', onPress: () => setBackendUrl('http://192.168.29.180:5001') },
           { text: 'Close', style: 'cancel' },
         ]
       );

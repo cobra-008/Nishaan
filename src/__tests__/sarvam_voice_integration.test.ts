@@ -59,6 +59,7 @@ jest.mock('expo-file-system/legacy', () => ({
     Base64: 'base64',
   },
   readAsStringAsync: jest.fn().mockResolvedValue('UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='),
+  getInfoAsync: jest.fn().mockResolvedValue({ exists: true, size: 1024 }),
   writeAsStringAsync: jest.fn().mockResolvedValue(undefined),
   deleteAsync: jest.fn().mockResolvedValue(undefined),
 }));
@@ -77,7 +78,7 @@ describe('Nishan — Sarvam Voice Integration', () => {
     SarvamVoiceProvider.cancelRecording();
     useAppStore.setState({
       voiceProvider: 'sarvam',
-      backendUrl: 'http://10.97.130.208:5001',
+      backendUrl: 'http://192.168.29.180:5001',
       ttsEnabled: true,
       lang: 'en-IN',
       preferredVoiceLang: 'en-IN',
@@ -131,7 +132,7 @@ describe('Nishan — Sarvam Voice Integration', () => {
     it('rejects recordings shorter than 600ms as tooShort', async () => {
       await SarvamVoiceProvider.startRecording();
       // Instantly stop
-      const res = await SarvamVoiceProvider.stopAndTranscribe('http://10.97.130.208:5001', 'en-IN');
+      const res = await SarvamVoiceProvider.stopAndTranscribe('http://192.168.29.180:5001', 'en-IN');
       expect(res.tooShort).toBe(true);
       expect(res.success).toBe(false);
       expect(SarvamVoiceProvider.isRecording()).toBe(false);
@@ -155,12 +156,12 @@ describe('Nishan — Sarvam Voice Integration', () => {
         json: async () => mockResponse,
       } as any);
 
-      const res = await SarvamVoiceProvider.stopAndTranscribe('http://10.97.130.208:5001', 'en-IN');
+      const res = await SarvamVoiceProvider.stopAndTranscribe('http://192.168.29.180:5001', 'en-IN');
 
       expect(res.success).toBe(true);
       expect(res.transcript).toBe('Highlight values outside reference range');
       expect(global.fetch).toHaveBeenCalledWith(
-        'http://10.97.130.208:5001/api/sarvam/stt',
+        'http://192.168.29.180:5001/api/sarvam/stt',
         expect.objectContaining({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -180,7 +181,7 @@ describe('Nishan — Sarvam Voice Integration', () => {
         json: async () => ({ error: 'Sarvam API internal error' }),
       } as any);
 
-      const res = await SarvamVoiceProvider.stopAndTranscribe('http://10.97.130.208:5001', 'en-IN');
+      const res = await SarvamVoiceProvider.stopAndTranscribe('http://192.168.29.180:5001', 'en-IN');
       expect(res.success).toBe(false);
       expect(res.error).toContain('Sarvam API internal error');
     });
@@ -209,12 +210,12 @@ describe('Nishan — Sarvam Voice Integration', () => {
       const success = await SarvamTtsProvider.speak(
         '4 items have been highlighted.',
         'en-IN',
-        'http://10.97.130.208:5001'
+        'http://192.168.29.180:5001'
       );
 
       expect(success).toBe(true);
       expect(global.fetch).toHaveBeenCalledWith(
-        'http://10.97.130.208:5001/api/sarvam/tts',
+        'http://192.168.29.180:5001/api/sarvam/tts',
         expect.objectContaining({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -231,7 +232,7 @@ describe('Nishan — Sarvam Voice Integration', () => {
       const success = await SarvamTtsProvider.speak(
         'Diagnostic Imaging: 2000',
         'en-IN',
-        'http://10.97.130.208:5001'
+        'http://192.168.29.180:5001'
       );
 
       expect(success).toBe(false);
@@ -248,13 +249,13 @@ describe('Nishan — Sarvam Voice Integration', () => {
         json: async () => ({ error: 'Service Unavailable' }),
       } as any);
 
-      await SarvamTtsProvider.speak('4 items check karne ke liye mile.', 'hi-IN', 'http://10.97.130.208:5001');
+      await SarvamTtsProvider.speak('4 items check karne ke liye mile.', 'hi-IN', 'http://192.168.29.180:5001');
       expect(Speech.speak).toHaveBeenCalledWith(
         '4 items check karne ke liye mile.',
         expect.objectContaining({ language: 'hi' })
       );
 
-      await SarvamTtsProvider.speak('4 vishayangalai sari paarkka vendum.', 'ta-IN', 'http://10.97.130.208:5001');
+      await SarvamTtsProvider.speak('4 vishayangalai sari paarkka vendum.', 'ta-IN', 'http://192.168.29.180:5001');
       expect(Speech.speak).toHaveBeenCalledWith(
         '4 vishayangalai sari paarkka vendum.',
         expect.objectContaining({ language: 'ta' })
@@ -266,7 +267,7 @@ describe('Nishan — Sarvam Voice Integration', () => {
     it('initializes with Sarvam as the default built-in voice provider', () => {
       const state = useAppStore.getState();
       expect(state.voiceProvider).toBe('sarvam');
-      expect(state.backendUrl).toBe('http://10.97.130.208:5001');
+      expect(state.backendUrl).toBe('http://192.168.29.180:5001');
       expect(state.ttsEnabled).toBe(true);
     });
 

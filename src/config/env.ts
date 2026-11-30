@@ -22,4 +22,19 @@ export const GEMINI_STT_ENDPOINT = GEMINI_BASE_ENDPOINT;
 export const GEMINI_OCR_ENDPOINT = GEMINI_BASE_ENDPOINT;
 
 // Sarvam AI backend proxy URL (configurable via EXPO_PUBLIC_BACKEND_URL, defaults to MacBook LAN IP:5001)
-export const BACKEND_URL = (process.env.EXPO_PUBLIC_BACKEND_URL || 'http://10.97.130.208:5001').replace(/\/+$/, '');
+export const DEFAULT_BACKEND_URL = 'http://192.168.29.180:5001';
+
+export function resolveBackendUrl(customUrl?: string | null): string {
+  const configured = (process.env.EXPO_PUBLIC_BACKEND_URL || DEFAULT_BACKEND_URL).replace(/\/+$/, '');
+  if (!customUrl || !customUrl.trim()) {
+    return configured;
+  }
+  const trimmed = customUrl.trim().replace(/\/+$/, '');
+  // Sanitize obsolete IPs and localhost on Android mobile devices
+  if (trimmed.includes('10.97.130.208') || trimmed.includes('localhost') || trimmed.includes('127.0.0.1')) {
+    return configured;
+  }
+  return trimmed;
+}
+
+export const BACKEND_URL = resolveBackendUrl(process.env.EXPO_PUBLIC_BACKEND_URL);

@@ -15,6 +15,7 @@ import { validateUniversal } from '../engine/universalValidator';
 import { generateAnswer } from '../engine/answerGenerator';
 import { DEFAULT_A4_FRAME } from '../vision/documentTracker';
 import { getLocale } from '../locales';
+import { resolveBackendUrl } from '../config/env';
 
 export interface ParallelPipelineHook {
   isListening: boolean;
@@ -638,7 +639,7 @@ export function useParallelPipeline(): ParallelPipelineHook {
 
       try {
         const store = useAppStore.getState();
-        const backendUrl = store.backendUrl || 'http://10.97.130.208:5001';
+        const backendUrl = resolveBackendUrl(store.backendUrl);
         const voiceLang = store.preferredVoiceLang || store.lang || 'en-IN';
 
         const sttResult = await SarvamVoiceProvider.stopAndTranscribe(backendUrl, voiceLang);
