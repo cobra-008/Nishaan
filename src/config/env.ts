@@ -1,0 +1,25 @@
+// Environment and API Configuration for Nishan
+
+export const VISION_API_KEY = process.env.EXPO_PUBLIC_VISION_API_KEY ?? '';
+export const WISPR_API_KEY = process.env.EXPO_PUBLIC_WISPR_API_KEY ?? '';
+export const GEMINI_API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY ?? '';
+
+// Centralized Gemini model configuration (configurable via EXPO_PUBLIC_GEMINI_MODEL, defaults to gemini-3.5-flash-lite)
+export const GEMINI_MODEL = (process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+
+export const HAS_VISION_KEY = VISION_API_KEY.trim().length > 0;
+export const HAS_WISPR_KEY = WISPR_API_KEY.trim().length > 0;
+export const HAS_GEMINI_KEY = GEMINI_API_KEY.trim().length > 0;
+export const HAS_STT_KEY = HAS_WISPR_KEY || HAS_GEMINI_KEY;
+export const HAS_OCR_KEY = HAS_GEMINI_KEY || HAS_VISION_KEY;
+
+export const GOOGLE_VISION_ENDPOINT = `https://vision.googleapis.com/v1/images:annotate?key=${VISION_API_KEY}`;
+export const WISPR_ENDPOINT = 'https://api.wisprflow.ai/v1/audio/transcriptions';
+
+// Native Gemini API endpoint without API key in query param (authenticated strictly via x-goog-api-key header)
+export const GEMINI_BASE_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+export const GEMINI_STT_ENDPOINT = GEMINI_BASE_ENDPOINT;
+export const GEMINI_OCR_ENDPOINT = GEMINI_BASE_ENDPOINT;
+
+// Sarvam AI backend proxy URL (configurable via EXPO_PUBLIC_BACKEND_URL, defaults to MacBook LAN IP:5001)
+export const BACKEND_URL = (process.env.EXPO_PUBLIC_BACKEND_URL || 'http://10.97.130.208:5001').replace(/\/+$/, '');
