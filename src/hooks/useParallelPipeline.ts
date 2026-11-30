@@ -77,6 +77,7 @@ export function useParallelPipeline(): ParallelPipelineHook {
     setDetectedSpeechLang,
     setDocumentHash,
     setAnswerText,
+    setIsFrameFrozen,
   } = useAppStore();
 
   const currentLocale = getLocale(lang);
@@ -121,13 +122,13 @@ export function useParallelPipeline(): ParallelPipelineHook {
         let activeAllRows = store.allRows;
         let activeTokens = store.ocrTokens;
 
-        // If on live camera (not a sample doc) and no document frame has been captured yet,
+        // If on live camera (not a sample doc) and frame is not frozen or no document captured yet,
         // capture the live frame and extract with Gemini OCR.
-        // For repeated instructions on the SAME captured document (capturedFrame exists with evidence),
+        // For repeated instructions on the SAME captured document (frozen frame with evidence),
         // reuse the cached OCR data instantly without recapturing.
         const isSample = Boolean(store.documentUri?.startsWith('sample://'));
-        const hasExistingDocument = Boolean(store.capturedFrame && store.universalDoc?.evidenceBlocks?.length);
-        if (!isSample && cameraRef?.current && !hasExistingDocument) {
+        const shouldCaptureLive = !isSample && cameraRef?.current && (!store.isFrameFrozen || !store.capturedFrame);
+        if (shouldCaptureLive && cameraRef?.current) {
           setPipelineState('reading_ocr');
           setStageMessage('Reading document...');
           console.log('[Pipeline] Capturing camera frame for document intelligence...');
@@ -138,6 +139,7 @@ export function useParallelPipeline(): ParallelPipelineHook {
 
           if (photo && photo.uri) {
             setCapturedFrame(photo.uri);
+            setIsFrameFrozen(true);
             setQuadCorners(DEFAULT_A4_FRAME);
             const { universalDoc, ocrResult } = await OcrProvider.extractUniversal(
               photo.uri,
@@ -478,50 +480,9 @@ export function useParallelPipeline(): ParallelPipelineHook {
           return;
         }
 
-        // Case 4: Successfully transcribed speech
-        setPipelineState('checking_rows');
+        // Case 4: Successfully transcribed speech — route to unified runDirectQuery
         setStageMessage(currentLocale.ui.checking);
-
-        const appState = useAppStore.getState();
-        const availableEntities =
-          appState.availableEntities.length > 0
-            ? appState.availableEntities
-            : appState.universalDoc?.entities || [];
-        const documentType = appState.detectedDocumentType || appState.universalDoc?.docType || 'general';
-        const activeFindings = appState.validationResult?.findings || [];
-        const voiceTokensToMatch =
-          activeTokens.length > 0
-            ? activeTokens
-            : appState.universalDoc?.evidenceBlocks?.flatMap((b) => b.text.split(/\s+/)) || [];
-
-        const parsed = await parseCommandWithFallback(transcript, voiceTokensToMatch, availableEntities, documentType);
-        setCommand(parsed);
-
-        let validation: ValidationResult;
-        if (appState.universalDoc && appState.universalDoc.evidenceBlocks.length > 0) {
-          validation = validateUniversal(parsed, appState.universalDoc, lang, activeFindings);
-        } else {
-          validation = validate(
-            parsed,
-            activeLabRows,
-            activeBillingRows,
-            activeAllRows,
-            lang,
-            documentType as any,
-            activeFindings
-          );
-        }
-        setValidationResult(validation);
-        const answer = generateAnswer(validation, lang, transcript);
-        setAnswerText(answer.displayText);
-
-        if (validation.askCount > 0 && validation.drawCount === 0) {
-          setPipelineState('ask');
-        } else if (validation.refuseCount > 0 && validation.drawCount === 0) {
-          setPipelineState('refuse');
-        } else {
-          setPipelineState('results');
-        }
+        await runDirectQuery(transcript);
       } catch (err) {
         console.error('[Pipeline] Parallel pipeline error:', err);
         setError({

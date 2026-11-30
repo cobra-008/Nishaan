@@ -586,7 +586,16 @@ export const CameraFirstScreen: React.FC = () => {
             <View style={styles.toolbarLeft} pointerEvents="box-none">
               <TouchableOpacity
                 style={[styles.toolbarBtn, isFrameFrozen && styles.toolbarBtnActive]}
-                onPress={() => setIsFrameFrozen(!isFrameFrozen)}
+                onPress={() => {
+                  if (isFrameFrozen) {
+                    setIsFrameFrozen(false);
+                    resetDocument();
+                    clearHighlights();
+                    setInstructionText('');
+                  } else {
+                    setIsFrameFrozen(true);
+                  }
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={isFrameFrozen ? 'Resume live camera' : 'Freeze camera'}
               >
@@ -630,7 +639,7 @@ export const CameraFirstScreen: React.FC = () => {
       </View>
 
       {/* ── 2.5 COMPACT STATUS BANNERS ────────────────────────── */}
-      {pipelineState === 'results' && drawFindings.length > 0 && !!answerText && (
+      {pipelineState === 'results' && !!answerText && (
         <View style={styles.bannerAnswer}>
           <Text style={styles.bannerAnswerText}>{answerText}</Text>
         </View>
@@ -645,7 +654,7 @@ export const CameraFirstScreen: React.FC = () => {
         </View>
       )}
 
-      {pipelineState === 'results' && drawFindings.length === 0 && (
+      {pipelineState === 'results' && drawFindings.length === 0 && !answerText && (
         <View style={styles.bannerNoMatch}>
           <Text style={styles.bannerNoMatchText}>No matching lines found. Try:</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bannerChipsRow} keyboardShouldPersistTaps="handled">
